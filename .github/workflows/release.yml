@@ -1,6 +1,9 @@
 name: release
+# Builds the mod on every push to main and publishes it as a GitHub release
+# named after mod_version (gradle.properties). Bump mod_version for a new release.
 on:
-  release: { types: [published] }
+  push: { branches: [main] }
+  workflow_dispatch:
 permissions: { contents: write }
 jobs:
   jar:
@@ -10,5 +13,12 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - run: chmod +x gradlew && ./gradlew build
-      - run: gh release upload "$TAG" $(ls build/libs/psyche-*.jar | grep -v sources) --clobber
-        env: { GH_TOKEN: "${{ github.token }}", TAG: "${{ github.event.release.tag_name }}" }
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          v=$(grep '^mod_version=' gradle.properties | cut -d= -f2)
+          jar=$(ls build/libs/psyche-*.jar | grep -v sources)
+          if gh release view "v$v" >/dev/null 2>&1; then
+            gh release upload "v$v" "$jar" --clobber
+          else
+            gh release create "v$v" "$jar" --target "$GITHUB_SHA" --title "Psyche $v" --notes-file .github/release-notes.md
+          fi

@@ -92,7 +92,7 @@ Requires Java 21.
 ```
 The mod is `build/libs/psyche-1.0.0.jar`. Put it in `.minecraft/mods/` together with
 [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.1 and the Fabric Loader. `./gradlew runClient` starts a
-dev game. Every push builds the jar on GitHub (Actions → latest run → *psyche-mod* artifact), and publishing a GitHub release attaches the jar to it automatically. The build also runs a
+dev game. Every push builds the jar on GitHub (Actions → latest run → *psyche-mod* artifact), and each push to `main` publishes the jar as a release named after `mod_version` in `gradle.properties` (bump it for a new release). The build also runs a
 test that marks every model answer and cloze sentence with the real grader, so a broken question can't ship.
 
 The mod goes on the client; for multiplayer the server needs it too (it detects the gameplay moments and pays the XP).
