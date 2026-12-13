@@ -9,7 +9,7 @@ It's the sister mod of [Parle!](https://github.com/muircat/parle) and works the 
 ## Download and install
 1. Install [Minecraft Java Edition](https://www.minecraft.net/) **1.21.1** with the [Fabric Loader](https://fabricmc.net/use/installer/) (run the installer, pick 1.21.1).
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api/versions?g=1.21.1) for 1.21.1.
-3. Download **`psyche-1.0.0.jar`** from the [latest release](https://github.com/Muircat/psyche/releases/latest).
+3. Download **`psyche-1.1.0.jar`** from the [latest release](https://github.com/Muircat/psyche/releases/latest).
 4. Put both jars in your `mods` folder (Windows: `%appdata%\.minecraft\mods`, macOS: `~/Library/Application Support/minecraft/mods`, Linux: `~/.minecraft/mods`).
 5. Start the launcher with the **fabric-loader-1.21.1** profile. Java 21 or newer is needed (the launcher's bundled Java is fine).
 
@@ -79,10 +79,15 @@ Plus a 153-term glossary that the marker uses to explain mix-ups.
 | Key | Action |
 | --- | --- |
 | **K** | Extra practice: a review question (this one you may close) |
-| **P** | Notebook: topic mastery, mistakes to revisit, how often questions come (every 30 s to 5 min) |
+| **P** | Your progress: mastery, questions answered and accuracy per topic, mistakes to revisit, how often questions come (every 30 s to 5 min) |
 | Enter | Check / continue |
 
-Both can be rebound in Options → Controls → *Psyche (Developmental Psychology)*. The defaults differ from Parle's,
+Your progress is also one click away: press Esc and use the **Psyche progress** button in the top-left corner of
+the pause menu. It shows how many questions you've answered, how many were right and how many you've learned
+(a question counts as learned once you've got it right enough times for spaced repetition to space it out), then the
+same for each topic. Click a topic to practise it.
+
+Both keys can be rebound in Options → Controls → *Psyche (Developmental Psychology)*. The defaults differ from Parle's,
 so the two mods can be installed together.
 
 ## Build from source
@@ -90,7 +95,7 @@ Requires Java 21.
 ```
 ./gradlew build          # Windows: gradlew.bat build
 ```
-The mod is `build/libs/psyche-1.0.0.jar`. Put it in `.minecraft/mods/` together with
+The mod is `build/libs/psyche-1.1.0.jar`. Put it in `.minecraft/mods/` together with
 [Fabric API](https://modrinth.com/mod/fabric-api) for 1.21.1 and the Fabric Loader. `./gradlew runClient` starts a
 dev game. Every push builds the jar on GitHub (Actions → latest run → *psyche-mod* artifact), and each push to `main` publishes the jar as a release named after `mod_version` in `gradle.properties` (bump it for a new release). The build also runs a
 test that marks every model answer and cloze sentence with the real grader, so a broken question can't ship.
@@ -126,7 +131,7 @@ Drop `.json` files into `config/psyche/packs/` using the same format as
 - `core/` — plain Java, no Minecraft code: `Content` (library, glossary and picker), `Grader` (offline marking),
   `Profile` (progress)
 - `Psyche` — server: gameplay triggers and XP payout
-- `client/` — `PsycheClient` (queue, keys, villagers), `ChallengeScreen`, `NotebookScreen`, `UI`
+- `client/` — `PsycheClient` (queue, keys, villagers), `ChallengeScreen`, `ProgressScreen`, `UI`
 - `src/test/` — grader tests and a check of every question in the bank
 
 Progress is saved in `config/psyche/profile.json`.
