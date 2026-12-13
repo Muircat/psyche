@@ -40,6 +40,8 @@ public final class Profile {
     }
 
     public Map<String, Integer> score = new HashMap<>(), box = new HashMap<>(), stage = new HashMap<>(), weak = new HashMap<>();
+    /** Per topic: questions answered, and how many of those were right (with or without hints). */
+    public Map<String, Integer> answered = new HashMap<>(), right = new HashMap<>();
     public Map<String, Long> seen = new HashMap<>();
     public List<Mistake> mistakes = new ArrayList<>();
     public int solved, streak, best, cooldown = 60;
@@ -60,6 +62,16 @@ public final class Profile {
     }
 
     public int score(String topic) { return score.getOrDefault(topic, 0); }
+
+    public int answered(String topic) { return answered.getOrDefault(topic, 0); }
+
+    public int right(String topic) { return right.getOrDefault(topic, 0); }
+
+    /** Percentage of answers that were right, or -1 before anything has been answered. */
+    public static int accuracy(int right, int answered) { return answered == 0 ? -1 : Math.round(100f * right / answered); }
+
+    /** A question counts as learned once spaced repetition has moved it to box 3 or higher. */
+    public boolean learned(Content.Challenge c) { return box.getOrDefault(c.id, 0) >= 3; }
 
     /** How this challenge is asked now: its own stage, or where its topic's mastery puts it if it's new. */
     public Mode mode(Content.Challenge c) {
@@ -113,6 +125,8 @@ public final class Profile {
     public void record(Content.Challenge c, boolean ok, int help, String given, Mode asked, Content.Trap trap) {
         seen.put(c.id, System.currentTimeMillis());
         mistakes.removeIf(m -> m.id.equals(c.id));
+        answered.merge(c.topic, 1, Integer::sum);
+        if (ok) right.merge(c.topic, 1, Integer::sum);
         if (trap != null && trap.skill != null) weak.merge(trap.skill, 2, (a, b) -> Math.min(6, a + b));
         if (ok) {
             box.merge(c.id, 1, (a, b) -> Math.min(5, a + b));

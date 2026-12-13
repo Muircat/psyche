@@ -7,16 +7,23 @@ import dev.psyche.core.Profile;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gui.screen.GameMenuScreen;
+import net.minecraft.client.gui.widget.ButtonWidget;
+import net.minecraft.client.toast.SystemToast;
 import net.minecraft.client.option.KeyBinding;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.entity.passive.VillagerEntity;
 import net.minecraft.registry.Registries;
 import net.minecraft.sound.SoundEvents;
+import net.minecraft.text.Text;
 import net.minecraft.util.ActionResult;
 import net.minecraft.util.Hand;
 import org.lwjgl.glfw.GLFW;
@@ -37,8 +44,9 @@ public final class PsycheClient implements ClientModInitializer {
     static final Random RND = new Random();
     static final Deque<Pending> QUEUE = new ArrayDeque<>();
     static Profile profile;
-    static KeyBinding openKey, notebookKey;
+    static KeyBinding openKey, progressKey;
     private static long lastQueued;
+    private static boolean hinted;
 
     record Pending(Challenge c, String source, long at) {}
 
@@ -61,7 +69,24 @@ public final class PsycheClient implements ClientModInitializer {
         LOG.info("Psyche loaded {} questions in {} topics", CONTENT.challenges.size(), CONTENT.topics.size());
 
         openKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.psyche.open", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_K, "key.categories.psyche"));
-        notebookKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.psyche.notebook", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "key.categories.psyche"));
+        progressKey = KeyBindingHelper.registerKeyBinding(new KeyBinding("key.psyche.progress", InputUtil.Type.KEYSYM, GLFW.GLFW_KEY_P, "key.categories.psyche"));
+
+        // A Progress button in the top-left corner of the pause menu, so progress is one click away from Esc.
+        ScreenEvents.AFTER_INIT.register((mc, screen, w, h) -> {
+            if (screen.getClass() != GameMenuScreen.class) return;
+            Text label = Text.literal("Psyche progress (").append(progressKey.getBoundKeyLocalizedText()).append(")");
+            int bw = Math.max(110, mc.textRenderer.getWidth(label) + 16);
+            Screens.getButtons(screen).add(ButtonWidget.builder(label, b -> mc.setScreen(new ProgressScreen()))
+                    .dimensions(6, 6, bw, 20).build());
+        });
+
+        // Once a game session, say where progress lives.
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, mc) -> mc.execute(() -> {
+            if (hinted) return;
+            hinted = true;
+            SystemToast.add(mc.getToastManager(), SystemToast.Type.NARRATOR_TOGGLE, Text.literal("Psyche"),
+                    Text.literal("Press ").append(progressKey.getBoundKeyLocalizedText()).append(" or use the pause menu to see your progress"));
+        }));
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
             if (!world.isClient || !(entity instanceof VillagerEntity v) || v.isBaby()) return ActionResult.PASS;
@@ -82,7 +107,7 @@ public final class PsycheClient implements ClientModInitializer {
             // Gameplay questions are not optional: they open as soon as no other screen is in the way.
             if (!QUEUE.isEmpty() && mc.currentScreen == null && mc.player != null && mc.player.isAlive()) openNext(mc);
             while (openKey.wasPressed()) openNext(mc);
-            while (notebookKey.wasPressed()) mc.setScreen(new NotebookScreen());
+            while (progressKey.wasPressed()) mc.setScreen(new ProgressScreen());
         });
     }
 
